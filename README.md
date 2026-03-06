@@ -18,7 +18,21 @@ Goal (2 people team project)
 Launch
 
     - Compile with the makefile
+    ```bash
+    make
+    ```
+    
     -  launch ./webserv <configuration.conf>
+
+    - Connect to your browser at the followings adress to test the server:
+    http://localhost:8080
+    http://localhost:8082
+    http://localhost:8083
+
+Test stress du serveur
+```bash
+siege -c 255 http://localhost:8080
+```
     
 Authorized functions
 
