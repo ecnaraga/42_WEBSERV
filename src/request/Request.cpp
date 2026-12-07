@@ -455,7 +455,6 @@ int	Request::exec_script(char const *pathname, char *const argv[], char *const e
 	int			pid = 0;
 	int			status;
 	int			exit_status = 0;
-	bool		script_got_killed = false;
 
 	std::ofstream cgi("tmp");
 	int fd_cgi = open("tmp", O_RDWR|O_CREAT|O_TRUNC, 0666);
@@ -473,7 +472,6 @@ int	Request::exec_script(char const *pathname, char *const argv[], char *const e
 	if (pid == timer_pid)
 	{
 		kill(script_pid, SIGKILL);
-		script_got_killed = true;
 		if (exit_status == 255)
 		{
 			close(fd_cgi);
