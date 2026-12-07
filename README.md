@@ -1,48 +1,106 @@
-# 42_WEBSERV
+# 🌐 Webserv — HTTP/1.1 server from scratch in C++98
 
-Goal (2 people team project)
+A non-blocking HTTP/1.1 web server written from scratch in C++98, inspired by NGINX. It serves static websites, handles uploads and deletions, runs CGI scripts and manages cookies and sessions — all configured through an NGINX-style configuration file.
+42 Paris common core project.
 
-    - Mandatory : Write a mini http server in C++98. Implement the followings :
-      - Return the right HTTP response status code
-      - Default error pages if none is provided
-      - Has to be abble to serve a static website
-      - Upload files
-      - Implement GET POST and DELETE methods
-      - Server should never die
-      - Listen to multi ports
-      - Multi server block in configuration file possible
-      - Directory listing
-      - CGI
-    - Bonus : Support Cookies and Session management, handle multiple CGI
-    
-Launch
+**Stress test:** 7,100 requests/s, 255 concurrent connections, 0% errors (`siege -c 255 http://localhost:8080`).
 
-    - Compile with the makefile
-    ```bash
-    make
-    ```
-    
-    -  launch ./webserv <configuration.conf>
+![screenshot](docs/stress-server-test.png)
+---
 
-    - Connect to your browser at the followings adress to test the server:
-    http://localhost:8080
-    http://localhost:8082
-    http://localhost:8083
+## 🎯 Goals
 
-Test stress du serveur
-```bash
-siege -c 255 http://localhost:8080
+- **Non-blocking I/O**: a single event loop based on `poll()` handles every client connection, so the server never blocks or crashes under load
+- **HTTP/1.1 compliance** (following the RFCs): correct status codes, `GET`, `POST` and `DELETE` methods, chunked transfer encoding, redirections
+- **Configuration file** (NGINX-style): multiple servers and ports, virtual hosts, per-route allowed methods, root, index, autoindex, upload directory, body size limit, custom error pages
+- **Static website & file management**: directory listing, file upload and deletion
+- **CGI**: run Python, PHP and Perl scripts (forms, sign-up / sign-in)
+- **Cookies & sessions** (bonus)
+
+---
+
+## 🛠️ Tech stack
+
+| Area | Technologies |
+|---|---|
+| Language | C++98 (object-oriented design), compiled with `-Wall -Wextra -Werror` |
+| Networking | POSIX sockets, `poll()` multiplexing, non-blocking I/O |
+| Processes | `fork`, `execve`, `pipe` for CGI execution |
+| CGI scripts | Python, PHP, Perl |
+| Testing | `siege` (stress test), raw HTTP requests (`requests/`) |
+
+**Project structure**
+
 ```
-    
-Authorized functions
+src/
+├── configuration_file/   # parsing and validation of the .conf file
+├── server/               # sockets and poll() event loop
+├── request/              # HTTP request parsing and response building
+├── error/ exception/     # error pages and error handling
+└── main/
+cgi_script/               # Python / PHP / Perl CGI examples
+pages/                    # demo websites served by the default config
+```
 
-    - send, recv, write, access, stat, open, read, close, kill, fcntl, signal
-    - fork, dup, dup2, pipe, execve, waitpid 
-    - opendir, readdir, closedir, chdir bind
-    - socketpair, htons, htonl, ntohs, ntohl
-    - kqueue (kqueue, kevent)
-    - socket, accept, listen, connect
-    - getaddrinfo, freeaddrinfo, setsockopt, getsockname, getprotobyname
-    - select, poll, epoll (epoll_create, epoll_ctl, epoll_wait)
-    - strerrorr, gai_strerror, errno
-    - Everything in C++98
+**Configuration example**
+
+```nginx
+server {
+    server_name example.com;
+    listen 8080;
+    host 127.0.0.1;
+    client_max_body_size 1000000;
+
+    location / {
+        root pages/www;
+        index home.html;
+        autoindex on;
+        allow_methods GET POST;
+    }
+
+    location /cgi-bin {
+        root cgi_script;
+        allow_methods GET POST;
+        cgi_extension php py pl;
+    }
+
+    error_page {
+        404 pages/error_pages/error_404.html;
+    }
+}
+```
+
+---
+
+## 🚀 How to run it
+
+**Prerequisites:** Linux or macOS, `c++` and `make`. For CGI: `python3`, `php-cgi` and `perl`.
+
+1. **Install php & siege**
+```bash
+    sudo apt update
+    sudo apt install php-cli
+    sudo apt install -y siege
+```
+
+2. **Clone and compile**
+   ```bash
+   git clone https://github.com/ecnaraga/42_WEBSERV.git
+   cd 42_WEBSERV
+   make
+   ```
+
+3. **Start the server** with a configuration file
+   ```bash
+   ./webserv configuration.conf
+   ```
+
+4. **Open in your browser**
+   - http://localhost:8080
+   - http://localhost:8082
+   - http://localhost:8083
+
+5. **Stress test (optional)**
+   ```bash
+   siege -c 255 http://localhost:8080
+   ```
